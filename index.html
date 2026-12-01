@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeMart | Furniture Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header>
+        <div class="logo">HomeMart</div>
+
+        <nav class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#collection">Collection</a>
+            <a href="#collection">Products</a>
+        </nav>
+
+        <button class="cart-button" id="cart-button">
+            🛒 Cart (<span id="cart-count">0</span>)
+        </button>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1>Make Your Home Beautiful</h1>
+            <p>Discover stylish furniture designed for your comfort.</p>
+            <button class="shop-btn" onclick="scrollToProducts()">
+                Shop Now
+            </button>
+        </div>
+    </section>
+
+    <!-- PRODUCTS SECTION -->
+    <section class="categories" id="collection">
+
+        <h2>Explore Our Collection</h2>
+
+        <!-- SEARCH -->
+        <input
+            type="text"
+            id="product-search"
+            placeholder="🔍 Search furniture..."
+        >
+
+        <!-- CATEGORY FILTERS -->
+        <div class="category-filters">
+            <button class="filter-btn active" data-category="all">All</button>
+            <button class="filter-btn" data-category="sofas">Sofas</button>
+            <button class="filter-btn" data-category="beds">Beds</button>
+            <button class="filter-btn" data-category="tables">Tables</button>
+            <button class="filter-btn" data-category="decor">Decor</button>
+        </div>
+
+        <!-- PRODUCT GRID -->
+        <div class="product-container-grid" id="product-grid"></div>
+
+    </section>
+
+    <!-- CART MODAL -->
+    <div id="cart-modal" class="cart-modal">
+
+        <div class="cart-content">
+
+            <div class="cart-header">
+                <h2>Your Shopping Cart 🛒</h2>
+                <button id="close-cart" class="close-cart">&times;</button>
+            </div>
+
+            <div id="cart-items"></div>
+
+            <div class="cart-footer">
+                <h3>Total: <span id="cart-total">₹0</span></h3>
+
+                <button id="checkout-button" class="checkout-btn">
+                    Proceed to Checkout
+                </button>
+
+                <button id="continue-shopping" class="continue-btn">
+                    Continue Shopping
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        // PRODUCT DATA
+        const products = [
+            {
+                id: 1,
+                name: "Modern Sofa",
+                category: "sofas",
+                price: 18999,
+                image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80",
+                description: "Comfortable and stylish modern sofa."
+            },
+            {
+                id: 2,
+                name: "Elegant Bedroom",
+                category: "beds",
+                price: 25999,
+                image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=700&q=80",
+                description: "Beautiful bedroom furniture for your home."
+            },
+            {
+                id: 3,
+                name: "Wooden Table",
+                category: "tables",
+                price: 8499,
+                image: "https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=700&q=80",
+                description: "Elegant wooden table with a timeless design."
+            },
+            {
+                id: 4,
+                name: "Decor Chair",
+                category: "decor",
+                price: 4999,
+                image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=700&q=80",
+                description: "A stylish accent chair for your living space."
+            },
+            {
+                id: 5,
+                name: "Luxury Sofa",
+                category: "sofas",
+                price: 22999,
+                image: "https://images.unsplash.com/photo-1550254478-ead40cc54513?auto=format&fit=crop&w=700&q=80",
+                description: "Luxury sofa made for relaxation."
+            },
+            {
+                id: 6,
+                name: "Classic Bed",
+                category: "beds",
+                price: 21999,
+                image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=700&q=80",
+                description: "Classic bed with a comfortable design."
+            },
+            {
+                id: 7,
+                name: "Coffee Table",
+                category: "tables",
+                price: 5999,
+                image: "https://images.unsplash.com/photo-1499933374294-4584851497cc?auto=format&fit=crop&w=700&q=80",
+                description: "Perfect coffee table for your living room."
+            },
+            {
+                id: 8,
+                name: "Home Decor",
+                category: "decor",
+                price: 2499,
+                image: "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=700&q=80",
+                description: "Beautiful decor to add charm to your home."
+            }
+        ];
+
+        // CART
+        let cart = [];
+
+        let selectedCategory = "all";
+
+        // ELEMENTS
+        const productGrid = document.getElementById("product-grid");
+        const searchInput = document.getElementById("product-search");
+        const cartCount = document.getElementById("cart-count");
+        const cartModal = document.getElementById("cart-modal");
+        const cartItems = document.getElementById("cart-items");
+        const cartTotal = document.getElementById("cart-total");
+
+        // FORMAT PRICE
+        function formatPrice(price) {
+            return "₹" + price.toLocaleString("en-IN");
+        }
+
+        // DISPLAY PRODUCTS
+        function displayProducts() {
+
+            const searchText = searchInput.value.toLowerCase().trim();
+
+            const filteredProducts = products.filter(product => {
+
+                const matchesCategory =
+                    selectedCategory === "all" ||
+                    product.category === selectedCategory;
+
+                const matchesSearch =
+                    product.name.toLowerCase().includes(searchText) ||
+                    product.category.toLowerCase().includes(searchText);
+
+                return matchesCategory && matchesSearch;
+            });
+
+            productGrid.innerHTML = "";
+
+            if (filteredProducts.length === 0) {
+                productGrid.innerHTML = `
+                    <p class="no-products">
+                        No products found. Try another search.
+                    </p>
+                `;
+                return;
+            }
+
+            filteredProducts.forEach(product => {
+
+                const productCard = document.createElement("div");
+
+                productCard.className = "product-card";
+
+                productCard.innerHTML = `
+                    <img src="${product.image}" alt="${product.name}">
+
+                    <div class="product-info">
+                        <h3>${product.name}</h3>
+
+                        <p>${product.description}</p>
+
+                        <h4>${formatPrice(product.price)}</h4>
+
+                        <button
+                            class="add-cart-btn"
+                            onclick="addToCart(${product.id})"
+                        >
+                            Add to Cart
+                        </button>
+                    </div>
+                `;
+
+                productGrid.appendChild(productCard);
+            });
+        }
+
+        // ADD TO CART
+        function addToCart(productId) {
+
+            const product = products.find(p => p.id === productId);
+
+            if (!product) return;
+
+            const existingItem = cart.find(item => item.id === productId);
+
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({
+                    ...product,
+                    quantity: 1
+                });
+            }
+
+            updateCartCount();
+            renderCart();
+
+            alert(product.name + " added to cart!");
+        }
+
+        // UPDATE CART COUNTER
+        function updateCartCount() {
+
+            const totalQuantity = cart.reduce(
+                (total, item) => total + item.quantity,
+                0
+            );
+
+            cartCount.textContent = totalQuantity;
+        }
+
+        // DISPLAY CART
+        function renderCart(){
+
+
+            cartItems.innerHTML = "";
+
+            if (cart.length === 0) {
+
+                cartItems.innerHTML = `
+                    <div class="empty-cart">
+                        <h3>Your cart is empty 🛒</h3>
+                        <p style="margin-top:10px;">
+                            Add some beautiful products to your cart!
+                        </p>
+                    </div>
+                `;
+
+                cartTotal.textContent = "₹0";
+                return;
+            }
+
+            cart.forEach(item => {
+
+                const cartItem = document.createElement("div");
+
+                cartItem.className = "cart-item";
+
+                cartItem.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}">
+
+                    <div class="cart-product-details">
+                        <h3>${item.name}</h3>
+                        <p>${formatPrice(item.price)}</p>
+
+                        <div class="quantity-controls">
+
+                            <button onclick="decreaseQuantity(${item.id})">
+                                −
+                            </button>
+
+                            <span>${item.quantity}</span>
+
+                            <button onclick="increaseQuantity(${item.id})">
+                                +
+                            </button>
+
+                        </div>
+
+                        <p>
+                            Subtotal:
+                            <strong>
+                                ${formatPrice(item.price * item.quantity)}
+                            </strong>
+                        </p>
+
+                        <button
+                            class="remove-btn"
+                            onclick="removeFromCart(${item.id})"
+                        >
+                            🗑️ Remove
+                        </button>
+                    </div>
+                `;
+
+                cartItems.appendChild(cartItem);
+            });
+
+            // CALCULATE TOTAL
+            const total = cart.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            );
+
+            cartTotal.textContent = formatPrice(total);
+        }
+
+        // INCREASE QUANTITY
+        function increaseQuantity(productId) {
+
+            const item = cart.find(item => item.id === productId);
+
+            if (item) {
+                item.quantity++;
+            }
+
+            updateCartCount();
+            renderCart();
+        }
+
+        // DECREASE QUANTITY
+        function decreaseQuantity(productId) {
+
+            const item = cart.find(item => item.id === productId);
+
+            if (!item) return;
+
+            item.quantity--;
+
+            if (item.quantity <= 0) {
+                removeFromCart(productId);
+                return;
+            }
+
+            updateCartCount();
+            renderCart();
+        }
+
+        // REMOVE ITEM
+        function removeFromCart(productId) {
+
+            cart = cart.filter(item => item.id !== productId);
+
+            updateCartCount();
+            renderCart();
+        }
+
+        // OPEN CART
+        document.getElementById("cart-button").addEventListener("click", () => {
+            renderCart();
+            cartModal.style.display = "flex";
+        });
+
+        // CLOSE CART
+        document.getElementById("close-cart").addEventListener("click", () => {
+            cartModal.style.display = "none";
+        });
+
+        // CONTINUE SHOPPING
+        document.getElementById("continue-shopping").addEventListener("click", () => {
+            cartModal.style.display = "none";
+        });
+
+        // CLOSE CART WHEN CLICKING OUTSIDE
+        cartModal.addEventListener("click", (event) => {
+            if (event.target === cartModal) {
+                cartModal.style.display = "none";
+            }
+        });
+
+        // CATEGORY FILTERS
+        document.querySelectorAll(".filter-btn").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                document.querySelectorAll(".filter-btn").forEach(btn => {
+                    btn.classList.remove("active");
+                });
+
+                button.classList.add("active");
+
+                selectedCategory = button.dataset.category;
+
+                displayProducts();
+            });
+        });
+
+        // SEARCH
+        searchInput.addEventListener("input", displayProducts);
+
+        // SHOP NOW
+        function scrollToProducts() {
+            document.getElementById("collection").scrollIntoView({
+                behavior: "smooth"
+            });
+        }
+
+        // CHECKOUT
+        document.getElementById("checkout-button").addEventListener("click", () => {
+    if (cart.length === 0) {
+        alert("Your cart is empty! Please add some products first.");
+        return;
+    }
+
+    document.getElementById("customer-checkout").style.display = "flex";
+});
+
+document.getElementById("cancel-checkout").addEventListener("click", () => {
+    document.getElementById("customer-checkout").style.display = "none";
+});
+
+document.getElementById("customer-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const name = document.getElementById("customer-name").value.trim();
+    const phone = document.getElementById("customer-phone").value.trim();
+    const address = document.getElementById("customer-address").value.trim();
+
+    if (!name || !phone || !address) {
+        alert("Please fill in all delivery details.");
+        return;
+    }
+
+    const total = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+    );
+
+    alert(
+        "Order placed successfully! 🎉\n\n" +
+        "Thank you, " + name + "!\n" +
+        "Mobile: " + phone + "\n" +
+        "Delivery Address: " + address + "\n" +
+        "Total Bill: " + formatPrice(total) +
+        "\n\nThis is a demo order. No real payment is made."
+    );
+
+    cart.length = 0;
+    document.getElementById("customer-checkout").style.display = "none";
+    document.getElementById("customer-form").reset();
+
+    if (typeof renderCart === "function") {
+        renderCart();
+    }
+});
+
+        // INITIALIZE WEBSITE
+        displayProducts();
+        updateCartCount();
+        renderCart();
+
+    </script>
+<!-- CUSTOMER CHECKOUT FORM -->
+<div id="customer-checkout" class="checkout-modal" style="display:none;">
+    <div class="checkout-content">
+        <h2>Delivery Details</h2>
+
+        <form id="customer-form">
+            <label>Full Name</label>
+            <input type="text" id="customer-name" placeholder="Enter your full name" required>
+
+            <label>Mobile Number</label>
+            <input type="tel" id="customer-phone" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" required>
+
+            <label>Delivery Address</label>
+            <textarea id="customer-address" placeholder="Enter your full delivery address" required></textarea>
+
+            <button type="submit">Confirm Order</button>
+            <button type="button" id="cancel-checkout">Back to Cart</button>
+        </form>
+    </div>
+</div>
+<div id="customer-checkout" class="checkout-modal" style="display:none;">
+    <div class="checkout-content">
+        <h2>Delivery Details</h2>
+
+        <form id="customer-form">
+            <label>Full Name</label>
+            <input type="text" id="customer-name" placeholder="Enter your full name" required>
+
+            <label>Mobile Number</label>
+            <input type="tel" id="customer-phone" placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" required>
+
+            <label>Delivery Address</label>
+            <textarea id="customer-address" placeholder="Enter your full address" required></textarea>
+
+            <button type="submit">Confirm Order</button>
+            <button type="button" id="cancel-checkout">Back to Cart</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>
